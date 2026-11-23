@@ -4,6 +4,6 @@
 		"strict": true,
 		"types": ["$app/types", "bun"]
 	},
-	"include": ["src", "db", "vite.config.ts"],
+	"include": ["src", "db", "vite.config.ts", "playwright.config.ts", "tests"],
 	"exclude": ["src/service-worker", "src/service-worker.*"]
 }

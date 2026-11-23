@@ -1,7 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { readSession, SESSION_COOKIE, SESSION_SECONDS } from '#identity/server';
-import { getDatabase } from '#lib/server/db.ts';
-import { createProject, listProjects } from '#workflow/projects';
+import { SESSION_COOKIE, SESSION_SECONDS } from '#identity/server';
+import {
+	createActorProject,
+	listActorProjects,
+	readDemoSession,
+} from '#page/projects';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals, setHeaders }) => {
@@ -15,17 +18,14 @@ export const load = (async ({ locals, setHeaders }) => {
 	return {
 		signedIn: true,
 		canCreate: actor.role === 'editor',
-		projects: await listProjects(getDatabase(), actor),
+		projects: await listActorProjects(actor),
 	};
 }) satisfies PageServerLoad;
 
 export const actions = {
 	signIn: async ({ cookies, request }) => {
 		const token = (await request.formData()).get('token');
-		if (
-			typeof token !== 'string' ||
-			!(await readSession(getDatabase(), token))
-		) {
+		if (typeof token !== 'string' || !(await readDemoSession(token))) {
 			return fail(400, { message: 'Enter a valid, unexpired session token.' });
 		}
 
@@ -50,7 +50,7 @@ export const actions = {
 		}
 
 		const title = (await request.formData()).get('title');
-		const result = await createProject(getDatabase(), actor, title);
+		const result = await createActorProject(actor, title);
 		switch (result.kind) {
 			case 'forbidden':
 				return fail(403, { message: 'Only editors can create projects.' });

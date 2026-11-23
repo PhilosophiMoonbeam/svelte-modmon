@@ -27,29 +27,29 @@ CREATE POLICY project_tenant ON projects.project
 
 `USING` filters existing rows, including update and delete targets; `WITH CHECK` rejects inserts and new row values from updates outside the scope. An unset setting can read as `NULL` and a previously set custom setting can read as an empty string after transaction end. Both produce SQL `NULL` here, which does not pass the policy. An invalid nonempty UUID fails with an error. Review all policies on the table: permissive policies combine with `OR`, so a broader policy can defeat this one. See [row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) and [configuration functions](https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-SET).
 
-For an authorized `tenantId`, use the existing Bun SQL `pool` as follows. Tagged interpolation binds the UUID as data; the third argument to `set_config` makes it transaction-local.
-
-```ts
-const projects = await pool.begin(async (tx) => {
-  await tx`select set_config('app.tenant_id', ${tenantId}::text, true)`;
-  return await tx`select id from projects.project where tenant_id = ${tenantId}::uuid`;
-});
-```
-
 Use `tx` for every tenant query in the unit of work, including reads and worker operations. Do not set tenant state on a pooled session or call the root pool from inside the callback. Session-level state can survive reuse; a local setting restores any prior session value rather than clearing it. Never establish a session, role, or database default for `app.tenant_id`. Workers resolve an authorized scope per job and open a separate unit of work per tenant. Retain existing Drizzle only with a PostgreSQL driver that supports the chosen runtime and transactional API: execute parameterized context setup and all Drizzle queries on the same transaction handle, not in separate Bun SQL and ORM transactions.
 
 ## Roll out without an unprotected window
 
 Use one ordered migration stream, with each change owned by its module. For a new table, install tenant-qualified constraints, RLS, policies, and narrow runtime grants in the same migration before granting runtime access. For an existing table, expand compatibly, deploy writers that preserve tenant attribution, backfill from authoritative data, then validate and contract after old writers are gone. Keep existing isolation in force during the transition. Use scoped batches or an explicitly authorized, separate maintenance identity for backfill; `FORCE` also subjects the owner to RLS. Cut over grants and policy together, only when rows are attributable and all tenant access sets context. Remove obsolete columns and privileges after the cutover is stable.
 
+Rehearse upgrades on a populated copy of the previous schema, not just a fresh install. Before cutover, compare backfilled tenant IDs with the authoritative mapping and reconcile missing or ambiguous rows; successful writes do not prove old rows are valid. Finish any staged `NOT VALID` checks or foreign keys with [`VALIDATE CONSTRAINT`](https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-DESC-VALIDATE-CONSTRAINT). Recheck policies, ownership, and effective grants on replacement tables and retained legacy access paths.
+
 Grant only necessary schema `USAGE` and table DML privileges. Audit inherited and `PUBLIC` grants and default privileges. Do not grant runtime ownership, DDL, `TRUNCATE`, or unneeded `REFERENCES`: table-wide operations such as `TRUNCATE` and `REFERENCES` are not governed by RLS. Uniqueness and referential-integrity checks can inspect hidden rows; scope keys by tenant and do not send raw constraint errors to callers. See [privileges](https://www.postgresql.org/docs/current/ddl-priv.html).
+
+From the deployed runtime login, check `session_user` and `current_user`, then inspect transitive memberships for inherited owner privileges and paths that allow `SET ROLE` to an owner, migrator, superuser, or `BYPASSRLS` role. A safe `current_user` at login alone does not rule out role assumption. See [role membership](https://www.postgresql.org/docs/current/role-membership.html).
 
 Qualify SQL with the module schema. For a view over tenant data, prefer `WITH (security_invoker = true)` so underlying permissions and policies use the caller; ordinary views default to their owner's underlying permissions and policies. A view is not a substitute for base-table RLS. Prefer invoker functions. Treat each `SECURITY DEFINER` function as a privileged interface: use a least-privileged owner, set a trusted `search_path` with `pg_temp` last, and revoke default `PUBLIC` execution in the same migration before granting access selectively. See [CREATE VIEW](https://www.postgresql.org/docs/current/sql-createview.html) and [CREATE FUNCTION](https://www.postgresql.org/docs/current/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY).
 
-## Prove it with the runtime role
+Review the actual owner, options, and grants of each exposed view, including nested views and functions it calls. For definer functions, check the owner's effective privileges, the stored `search_path`, and who can execute the deployed signature; replacing a view or function does not reset its owner or grants. Exercise the actual entry point as the runtime login with no scope and with two known tenant scopes; verify only intended rows and side effects.
 
-Seed rows for tenants A and B, then connect as `app_runtime` through the actual pool. Use a single-connection test pool and assert matching `pg_backend_pid()` for the reuse checks. Run failing writes in separate transactions so one error does not mask the next assertion.
+## Audit the tenant transaction lifecycle
 
-1. On a fresh connection with no scope, query the table without a tenant predicate: expect zero rows. An insert with a valid tenant UUID must fail the RLS check.
-2. In scope A, an unfiltered read sees only A. An update or delete targeting B directly affects zero rows. An insert for B or an update moving a visible A row to B fails the RLS check. A child insert scoped to A that references a parent present only in B fails its composite FK. A valid A write succeeds.
-3. After a scoped commit and again after a scoped rollback, start a transaction without setting context on the same backend. Expect zero visible rows and a rejected insert. Set scope B in the next transaction and confirm only B is visible. Repeat through the worker path and any exposed views or privileged functions.
+Follow the shipped `tenant-projects` example end to end:
+
+1. **Authorize the UUID.** The [request hook](../examples/tenant-projects/src/hooks.server.ts) resolves the actor from an [unexpired server-side session](../examples/tenant-projects/src/modules/identity/index.server.ts). The [project workflow](../examples/tenant-projects/src/server/project-workflow.ts) takes the tenant UUID from that actor and requires an editor for creation; the form supplies a title, not a tenant.
+2. **Bind and query on one transaction.** [`withTenant`](../examples/tenant-projects/src/lib/server/tenant-transaction.ts) checks UUID syntax, opens `db.begin`, and binds the UUID as a Bun SQL parameter in `set_config('app.tenant_id', …, true)`. The final `true` makes the setting transaction-local. The workflow uses that same `tx` for project and audit writes.
+3. **Enforce RLS under runtime privileges.** The [example schema](../examples/tenant-projects/db/schema.sql) enables and forces RLS on projects and audit events, with explicit grants to non-owner `modmon_app`. The [runtime-role test](../examples/tenant-projects/db/rls.test.ts) checks role, privileges, and active RLS, then shows tenant-only reads without an application predicate and policy rejection of cross-tenant writes. The example's project `UPDATE` grant exists to test the policy, not for production list/create traffic.
+4. **Prove scope expires on reuse.** The same test file uses a one-connection Bun SQL pool and matches `pg_backend_pid()` across transactions. After commit and again after a database error rolls back a scoped write, a fresh unbound transaction on that backend sees a null-normalized tenant setting and no visible projects. A final scoped read sees the committed row but not the rolled-back write.
+
+Use the [real PostgreSQL gate](verification.md#real-postgresql-gate) to extend these checks to your own runtime grants, tenant tables, and entry points, including workers. Also test that an unscoped insert fails the policy where the runtime role has `INSERT`.

@@ -3,6 +3,16 @@ import { enhance } from '$app/forms';
 import type { PageProps } from './$types';
 
 let { data, form }: PageProps = $props();
+
+function enhanceCreate(form: HTMLFormElement) {
+	const enhanced = enhance(form);
+	// A visible SSR form is usable before its enhanced submit listener exists.
+	form.dataset.enhanced = '';
+	return () => {
+		enhanced.destroy();
+		delete form.dataset.enhanced;
+	};
+}
 </script>
 
 <svelte:head>
@@ -22,7 +32,7 @@ let { data, form }: PageProps = $props();
 		</form>
 
 		{#if data.canCreate}
-			<form method="POST" action="?/create" use:enhance>
+			<form method="POST" action="?/create" {@attach enhanceCreate}>
 				<label for="project-title">Project title</label>
 				<input id="project-title" name="title" aria-describedby={form?.message ? 'form-message' : undefined} />
 				<button type="submit">Create project</button>

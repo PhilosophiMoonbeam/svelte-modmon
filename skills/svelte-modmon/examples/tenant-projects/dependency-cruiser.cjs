@@ -1,6 +1,8 @@
 const modulePath = '^src/modules/[^/]+/';
 const privateModulePath = `${modulePath}(?!index(?:[.]server)?[.]ts$)`;
 const capabilityFolder = '^src/modules/[^/]+$';
+const routePath = '^src/routes/';
+const generatedRouteTypes = '^[.]/[$]types$';
 
 module.exports = {
 	forbidden: [
@@ -29,6 +31,21 @@ module.exports = {
 			to: { path: '^src/(?:modules|routes|server)/' },
 		},
 		{
+			name: 'routes-do-not-import-server-infrastructure',
+			severity: 'error',
+			from: { path: routePath },
+			to: { path: '^src/lib/server/' },
+		},
+		{
+			name: 'routes-use-only-project-page-composition',
+			severity: 'error',
+			from: { path: routePath },
+			to: {
+				path: '^src/server/',
+				pathNot: '^src/server/project-page[.]server[.]ts$',
+			},
+		},
+		{
 			name: 'no-source-cycles',
 			severity: 'error',
 			from: { path: '^src/' },
@@ -42,11 +59,21 @@ module.exports = {
 			to: { path: capabilityFolder, circular: true },
 		},
 		{
-			name: 'no-unresolved-package-imports',
+			name: 'no-unresolved-local-imports',
 			severity: 'error',
 			from: { path: '^src/' },
-			// Kit virtual modules and generated route types do not use the package import map.
-			to: { path: '^#', couldNotResolve: true },
+			// Inside routes, svelte-check/build own the generated './$types' edge: dependency-cruiser reports unresolved type-only and runtime imports alike as unknown.
+			to: {
+				path: '^(?:#|[.]{1,2}(?:/|$))',
+				pathNot: generatedRouteTypes,
+				couldNotResolve: true,
+			},
+		},
+		{
+			name: 'no-unresolved-route-types-outside-routes',
+			severity: 'error',
+			from: { path: '^src/', pathNot: routePath },
+			to: { path: generatedRouteTypes, couldNotResolve: true },
 		},
 	],
 	options: {

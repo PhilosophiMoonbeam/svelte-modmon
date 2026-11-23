@@ -10,6 +10,7 @@
 		"#audit/server": "./src/modules/audit/index.server.ts",
 		"#identity/server": "./src/modules/identity/index.server.ts",
 		"#lib/*": "./src/lib/*",
+		"#page/projects": "./src/server/project-page.server.ts",
 		"#projects": "./src/modules/projects/index.ts",
 		"#projects/server": "./src/modules/projects/index.server.ts",
 		"#workflow/projects": "./src/server/project-workflow.ts"
@@ -22,7 +23,8 @@
 		"lint": "bun run --bun biome ci .",
 		"deps:check": "bun run --bun depcruise --config dependency-cruiser.cjs src",
 		"db:seed": "bun db/seed.ts",
-		"test:db": "bun test db/rls.test.ts"
+		"test:db": "bun test db/rls.test.ts",
+		"test:browser": "bun run --bun playwright test"
 	},
 	"dependencies": {
 		"@sveltejs/kit": "3.4.0",
@@ -30,6 +32,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
+		"@playwright/test": "1.65.1",
 		"@sveltejs/adapter-bun": "1.0.2",
 		"@sveltejs/vite-plugin-svelte": "7.3.1",
 		"@types/bun": "1.4.5",
