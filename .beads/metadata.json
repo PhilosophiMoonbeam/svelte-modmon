@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "svelte_modmon",
+  "project_id": "aa3038e5-8bde-4457-b671-2a65fab42492"
+}
