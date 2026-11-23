@@ -2,9 +2,11 @@
 
 An [Agent Skill](https://agentskills.io/specification) for designing, evolving, and reviewing a SaaS modular monolith with Svelte 5, SvelteKit 3, Bun, and Biome. Keep one deployable by default: separate business capabilities through explicit module interfaces, not network boundaries. The [skill entry point](skills/svelte-modmon/SKILL.md) gives the working procedure and directs the agent to only the references needed for the task. This repository provides architecture guidance, not an application scaffold or an authentication library.
 
+The [runnable tenant-projects example](skills/svelte-modmon/examples/tenant-projects/README.md) shows tenant-scoped page loads, native form actions, and an atomic project-and-audit write against disposable PostgreSQL.
+
 ## Install from a local checkout
 
-Run from the checkout root. Use the skills directory your agent scans; `~/.agents/skills` is a common user-level location. The install directory must be named `svelte-modmon` and contain `SKILL.md` beside `references/`.
+Run from a clean checkout root, before generating any example build outputs. Use the skills directory your agent scans; `~/.agents/skills` is a common user-level location. Keep the entire `svelte-modmon` skill together: `SKILL.md`, `references/`, and `examples/`, including the example's lockfile.
 
 ```sh
 skill_dir="$HOME/.agents/skills/svelte-modmon"
@@ -25,7 +27,7 @@ After installing [skills-ref](https://github.com/agentskills/agentskills/tree/ma
 skills-ref validate "$skill_dir"
 ```
 
-The validator checks the skill format and naming. Separately, verify that all eight reference links in `SKILL.md` resolve from the installed directory. Try the prompt above in the agent: it should load the skill, select references for the request and tenant boundary, and give a concrete check or identify what evidence is missing.
+The validator checks the skill format and naming. Separately, verify that the reference links and the tenant-projects example link in `SKILL.md` resolve from the installed directory. Try the prompt above in the agent: it should load the skill, select references for the request and tenant boundary, and give a concrete check or identify what evidence is missing.
 
 ## Provenance
 

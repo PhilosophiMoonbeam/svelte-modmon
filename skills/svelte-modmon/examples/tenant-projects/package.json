@@ -1,0 +1,41 @@
+{
+	"name": "tenant-projects",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"bun": ">=1.4.0"
+	},
+	"packageManager": "bun@1.4.5",
+	"imports": {
+		"#audit/server": "./src/modules/audit/index.server.ts",
+		"#identity/server": "./src/modules/identity/index.server.ts",
+		"#lib/*": "./src/lib/*",
+		"#projects": "./src/modules/projects/index.ts",
+		"#projects/server": "./src/modules/projects/index.server.ts",
+		"#workflow/projects": "./src/server/project-workflow.ts"
+	},
+	"scripts": {
+		"dev": "bun run --bun vite dev",
+		"build": "bun run --bun vite build",
+		"start": "bun ./build",
+		"check": "bun run --bun svelte-kit sync && bun run --bun svelte-check --tsconfig ./tsconfig.json",
+		"lint": "bun run --bun biome ci .",
+		"deps:check": "bun run --bun depcruise --config dependency-cruiser.cjs src",
+		"db:seed": "bun db/seed.ts",
+		"test:db": "bun test db/rls.test.ts"
+	},
+	"dependencies": {
+		"@sveltejs/kit": "3.4.0",
+		"svelte": "5.59.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.8",
+		"@sveltejs/adapter-bun": "1.0.2",
+		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@types/bun": "1.4.5",
+		"dependency-cruiser": "18.9.0",
+		"svelte-check": "4.7.8",
+		"typescript": "6.0.3",
+		"vite": "8.3.8"
+	}
+}

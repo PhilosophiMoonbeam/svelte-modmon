@@ -41,6 +41,10 @@ Read only the rows that answer an open question or supply a needed check. Paths 
 | Prove import boundaries, compilation, rendered behavior, or isolation | [Verification](references/verification.md) |
 | Choose Bun and Biome tooling, verify the adapter, or operate the deployed app | [Bun operations](references/bun-operations.md) |
 
+## Runnable example
+
+Open [tenant projects](examples/tenant-projects/README.md) when you need a concrete trace or proof for a tenant-scoped page load, form action, or atomic write. Its map points to the relevant code and checks; you do not need to run or read the example for unrelated tasks.
+
 ## Report
 
 - **Design:** Give the affected module map, request and data flow, decisions, and acceptance checks. Explain any departure from the baseline.
