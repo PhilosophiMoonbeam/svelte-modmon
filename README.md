@@ -4,26 +4,15 @@ An [Agent Skill](https://agentskills.io/specification) for designing, evolving, 
 
 The [runnable tenant-projects example](skills/svelte-modmon/examples/tenant-projects/README.md) has two complementary checks. Chromium exercises native and enhanced form submissions against the built Bun adapter, checking editor persistence, direct anonymous and viewer denial, and tenant-specific SSR responses. Disposable PostgreSQL checks exercise row-level security under the runtime role, scope cleanup on a reused connection, and project-and-audit rollback. This proves the local fixture path for one editor and one viewer in different tenants, not production authentication or a deployed proxy or cache.
 
-## Install from a local checkout
-
-From a clean checkout root, before building the example, set `skill_dir` to a new `svelte-modmon` directory under a skills directory your agent scans. The path below is a common user-level location. Copy the entire skill, including `SKILL.md`, `references/`, and `examples/` with the example's lockfile.
+## Install
 
 ```sh
-skill_dir="$HOME/.agents/skills/svelte-modmon"
-mkdir -p "$(dirname "$skill_dir")" &&
-  mkdir "$skill_dir" &&
-  cp -R skills/svelte-modmon/. "$skill_dir/"
+bunx --bun skills@latest add https://github.com/PhilosophiMoonbeam/svelte-modmon/tree/main/skills/svelte-modmon
 ```
-
-The command stops if the target already exists. For an upgrade, replace the installed skill as a unit rather than overlaying new files on old ones.
 
 ## Validate
 
-After installing [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref), run this against the installed directory using the `skill_dir` from above:
-
-```sh
-skills-ref validate "$skill_dir"
-```
+Use [`skills-ref validate`](https://github.com/agentskills/agentskills/tree/main/skills-ref) on the installed `svelte-modmon` directory.
 
 This checks metadata and naming, not link targets or agent discovery. From the installed `SKILL.md`, check that all eight reference links and the tenant-projects example link resolve. Start a new agent session if it discovers skills at startup. Try one of these prompts in the target app's checkout; the agent should discover `svelte-modmon`, open only the relevant references, and identify concrete checks or missing evidence.
 
