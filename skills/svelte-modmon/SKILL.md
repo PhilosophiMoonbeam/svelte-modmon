@@ -2,10 +2,10 @@
 name: svelte-modmon
 description: >-
   Design and evolve a Bun-first Svelte 5 and SvelteKit 3 SaaS modular monolith.
-  Use to architect the monolith, add a vertical feature, refactor module
-  boundaries, or review the architecture. Also use to prove a SaaS server
-  invariant such as authorization, tenant isolation, transaction atomicity,
-  or exclusion of server code from browser bundles. Not for general Svelte questions.
+  Use to add a vertical feature, migrate existing module boundaries, review
+  authorization, tenant isolation or atomicity, or collect release evidence
+  for the built and deployed app. Not for general Svelte UI or implementing
+  production authentication.
 ---
 
 # SvelteKit modular monolith
@@ -23,8 +23,8 @@ description: >-
 
 1. **Inspect.** Identify installed versions, configuration, deployment target, and existing checks. Trace the affected entry point through server context, facade, data access, and response. Note existing constraints before proposing a new convention. Use the table below to load only the references needed; consult version-matched primary docs for version-sensitive decisions.
 2. **Design.** Name the owning capability, public surface, dependency direction, and delivery choice. For server work, identify the trusted inputs, authorization point, data owner, transaction boundary, and what must not cross into the browser. Name one realistic failure and the check that would detect it.
-3. **Change.** Implement the smallest end-to-end slice: keep the delivery adapter thin, call the owning facade, and put invariants at the server operation and data boundary. For a refactor, migrate affected callers and remove obsolete paths. For design or review only, do not edit; evaluate the current or proposed flow against the same invariants.
-4. **Verify.** For changes, run the applicable repository checks and the smallest tests that exercise the affected boundary. For a server proof, include a negative case through the real boundary, such as a denied cross-tenant write with unchanged persisted state. For a review, inspect existing evidence or name the missing proof. Distinguish passed, failed, and unrun checks.
+3. **Change.** Implement the smallest end-to-end slice. Keep the delivery adapter thin and enforce invariants in the owning server operation and its data boundary. During a migration, route old and new callers through one write path; remove the legacy path when its callers have moved and the replacement is proven. For design or review only, do not edit; evaluate the flow against the same invariants.
+4. **Verify.** Choose the smallest checks that exercise the affected boundary, including a negative case for a server invariant. For example, prove a denied write leaves persisted state unchanged. A local example or passing build does not prove a deployed release. In review, inspect existing evidence or name the missing check. Distinguish passed, failed, and unrun checks.
 
 ## Choose references
 
@@ -32,18 +32,20 @@ Read only the rows that answer an open question or supply a needed check. Paths 
 
 | Need | Reference |
 | --- | --- |
-| Choose capability ownership, facade exports, import direction, or an extraction threshold | [Module boundaries](references/module-boundaries.md) |
-| Choose and secure server load, form actions, endpoints, or remote functions | [SvelteKit delivery](references/sveltekit-delivery.md) |
-| Design Svelte 5 composition, URL and component state, or request-safe SSR state | [UI state](references/ui-state.md) |
-| Own tables and migrations, scope transactions, or use PostgreSQL row-level security | [Persistence](references/persistence.md) |
-| Coordinate modules in-process, share an atomic transaction, or defer side effects | [Module workflows](references/module-workflows.md) |
-| Resolve request identity, tenant membership, or per-operation authorization | [Trust and tenancy](references/trust-and-tenancy.md) |
-| Prove import boundaries, compilation, rendered behavior, or isolation | [Verification](references/verification.md) |
-| Choose Bun and Biome tooling, verify the adapter, or operate the deployed app | [Bun operations](references/bun-operations.md) |
+| Who owns this feature? How do existing routes, jobs, or clients move to one facade before retiring legacy paths? | [Module boundaries](references/module-boundaries.md) |
+| Is this a server load, native form action, or HTTP endpoint? If an optional remote surface earns its cost, how do validation and refresh work? | [SvelteKit delivery](references/sveltekit-delivery.md) |
+| What belongs to server data, the URL, history, or local state? What happens to drafts and pending reads when the record or tenant changes? | [UI state](references/ui-state.md) |
+| Who may act on this tenant and resource now? What changes at login, logout, tenant switch, or revocation, including caches, jobs, and streams? | [Trust and tenancy](references/trust-and-tenancy.md) |
+| How do we migrate existing tenant data safely, verify runtime grants and RLS, and prove tenant context clears on connection reuse? | [Persistence](references/persistence.md) |
+| Which writes must commit together? What can run after commit, and what needs durable recovery after a crash or unknown outcome? | [Module workflows](references/module-workflows.md) |
+| Which check proves the claim: types, resolved imports, production bundle, built-app browser, or real database? What negative control would fail? | [Verification](references/verification.md) |
+| How do we pin or migrate the toolchain, stage the Bun artifact, and prove config, ingress, rollout, rollback, or drain on the target? | [Bun operations](references/bun-operations.md) |
+
+Start a **feature** with Module boundaries and SvelteKit delivery. Start a **tenant security review** with Trust and tenancy and Verification; add Persistence for database isolation or UI state for client cutover. Start a **deploy proof** with Bun operations and Verification; separate local artifact evidence from evidence on the target. Add other rows only when the trace or proof calls for them.
 
 ## Runnable example
 
-Open [tenant projects](examples/tenant-projects/README.md) when you need a concrete trace or proof for a tenant-scoped page load, form action, or atomic write. Its map points to the relevant code and checks; you do not need to run or read the example for unrelated tasks.
+Open [tenant projects](examples/tenant-projects/README.md) for the trace and reproduction steps. Chromium runs against the built Bun adapter: it distinguishes native from enhanced POSTs, checks editor persistence and direct anonymous/viewer denials, and inspects tenant-specific SSR responses and cache headers. Disposable PostgreSQL checks RLS as the runtime role, scope cleanup on the same backend, and atomic project-and-audit writes, including rollback. The fixture uses one editor in one tenant and one viewer in another with pre-issued demo sessions. It does not prove production authentication, writes by editors in multiple tenants, or deployment behind a real proxy or cache.
 
 ## Report
 
