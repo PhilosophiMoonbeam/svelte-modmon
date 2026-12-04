@@ -15,7 +15,7 @@ One SvelteKit 3 page: an editor lists and creates projects in one tenant; a view
 
 Use Bun **1.4+**, Bash, and a local Docker Engine **28+** (or Docker Desktop with that engine). From this example directory, paste the whole block into Bash. Use a free app port; the default is `4173`, overridable with `APP_PORT`. The database port is assigned by Docker and published only on IPv4 loopback.
 
-The block registers cleanup before starting one uniquely named and labeled `postgres:18.7-alpine` container. The patch pin avoids reusing a stale local image behind a moving tag. CPU, memory, database storage, logs, and the readiness wait are bounded; no persistent database volume is needed. Repeat runs reuse this directory, its checked-in [Bun lockfile](bun.lock), and the normal Bun and Docker caches. Do not put sample credentials in `.env` files.
+The block registers cleanup before starting one uniquely named and labeled `postgres:19.0-alpine` container. The patch pin avoids reusing a stale local image behind a moving tag. CPU, memory, database storage, logs, and the readiness wait are bounded. The script creates a fresh database; it does not upgrade an existing data directory. Repeat runs reuse this directory, its checked-in [Bun lockfile](bun.lock), and the normal Bun and Docker caches. Do not put sample credentials in `.env` files.
 
 By default the block opens a manual session. For the automated proof, export `MODMON_BROWSER=1` before pasting the same block. It installs Playwright's bundled Chromium with `bun run --bun playwright install chromium` after the frozen dependency install. To use already installed Google Chrome instead, also export `MODMON_BROWSER_CHANNEL=chrome` (leave it unset for bundled Chromium). The browser needs its host OS libraries; if they are missing on a supported Linux host, install them with `bun run --bun playwright install-deps chromium` after installing the example dependencies.
 
@@ -52,7 +52,7 @@ By default the block opens a manual session. For the automated proof, export `MO
     --publish 127.0.0.1::5432 \
     --cpus=1 --memory=512m --tmpfs /var/lib/postgresql:rw,size=256m \
     --log-driver=local --log-opt max-size=5m --log-opt max-file=2 \
-    --env POSTGRES_PASSWORD --env POSTGRES_DB=modmon postgres:18.7-alpine >/dev/null
+    --env POSTGRES_PASSWORD --env POSTGRES_DB=modmon postgres:19.0-alpine >/dev/null
 
   for attempt in {1..30}; do
     if docker exec "$db" pg_isready -q -t 1 -h 127.0.0.1 -U postgres -d modmon; then
@@ -115,7 +115,7 @@ SQL
 
 The Docker run provisions `postgres` as the disposable superuser and gives `modmon_app` the application privileges defined in `db/schema.sql` without ownership. `DATABASE_URL` is the runtime URL. `ADMIN_DATABASE_URL` points to the disposable superuser for seeding and test setup/cleanup under `FORCE ROW LEVEL SECURITY`. It is never passed to the serving process. Never run those commands against a shared database.
 
-If you already have a dedicated disposable PostgreSQL 18 database, create the same non-owner runtime login with a fresh password and load `db/schema.sql` as the disposable superuser. In a subshell, unset `ADMIN_DATABASE_URL`, `DATABASE_URL`, `MODMON_EDITOR_TOKEN`, and `MODMON_VIEWER_TOKEN`; set `admin_url`, `database_url`, and `app_port`; then run the commands from `bun install` through the end of the mode branch. Dispose of that database separately.
+If you already have a dedicated disposable PostgreSQL 18 or 19 database, create the same non-owner runtime login with a fresh password and load `db/schema.sql` as the disposable superuser. In a subshell, unset `ADMIN_DATABASE_URL`, `DATABASE_URL`, `MODMON_EDITOR_TOKEN`, and `MODMON_VIEWER_TOKEN`; set `admin_url`, `database_url`, and `app_port`; then run the commands from `bun install` through the end of the mode branch. Dispose of that database separately.
 
 `bun ./build` starts the adapter artifact, not Vite preview. Use the printed `http://localhost:…` URL, not `http://127.0.0.1:…`: `ORIGIN` must match the browser origin for form POSTs. Plaintext HTTP is for loopback only. In production, use HTTPS behind a trusted reverse proxy and configure `ORIGIN` to the public HTTPS origin.
 
