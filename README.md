@@ -10,6 +10,8 @@ The [runnable tenant-projects example](skills/svelte-modmon/examples/tenant-proj
 bunx --bun skills@latest add https://github.com/PhilosophiMoonbeam/svelte-modmon/tree/main/skills/svelte-modmon
 ```
 
+To install a fixed version, replace `main` in the URL with a tag from [GitHub Releases](https://github.com/PhilosophiMoonbeam/svelte-modmon/releases). Each release also provides a standalone `svelte-modmon.tar.gz` and its SHA-256 checksum so you can verify and unpack the skill without cloning the repository.
+
 ## Validate
 
 Use [`skills-ref validate`](https://github.com/agentskills/agentskills/tree/main/skills-ref) on the installed `svelte-modmon` directory.
