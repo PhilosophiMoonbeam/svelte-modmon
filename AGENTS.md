@@ -2,9 +2,11 @@
 
 Our `svelte-modmon` project is an agent skill (see: `SKILLS_SPEC.md`) intended to communicate modern SvelteKit webapp design for logical modular monoliths, using well-organized progressive disclosure `references/` of architecture concepts communicated through Terse Standard Technical English and narrow code `examples/`.
 
-This project always uses the latest `Bun` instead of `Node` wherever applicable to do so, with `Biomejs` features for linting and so on.
+This project always uses the latest `Bun` instead of `Node` wherever reliable to do so, with `Biomejs` features for linting and so on.
 
 This project is originally based on November 22nd, 2026 research from 'https://share.gemini.google/hHPjVWrFky0B' which assumed `Node` though we strictly use `Bun`. This research is only our inital project kickoff context as the Svelte ecosystem continually evolves, thus `find-docs` and `websearch` methods may yield mote current information as the research date ages.
+
+This project uses **bd** (`beads`) for issue tracking. Organize and execute work with best possible concurrency, multi-agent fanouts whenever applicable.
 
 <!-- beads-integration:start -->
 ## Planning Work - Beads bootstrap
