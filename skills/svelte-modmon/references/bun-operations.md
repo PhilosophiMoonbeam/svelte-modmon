@@ -6,7 +6,7 @@
 - For a new app, run `bunx --bun sv create my-app --template minimal --types ts --no-add-ons --install bun`. From the app root, commit `bun.lock` and use `bun ci` (equivalent to `bun install --frozen-lockfile`) in CI. Keep one package-manager lockfile. Install local CLIs as dev dependencies and run them through package scripts in CI.
 - Bun as package manager does not imply Bun as runtime: Bun respects `#!/usr/bin/env node` by default. Use `bunx --bun <cli>` for one-off CLIs and `bun run --bun dev` / `bun run --bun build` for Vite scripts. The Bun adapter calls Bun's build API; running its build under Node fails.
 - Read the resolved Kit version in the lockfile before applying this guide. Kit 3.0's baseline peer ranges were Vite `^8.0.12`, TypeScript `^6.0.0`, Svelte `^5.57.1`, and `@sveltejs/vite-plugin-svelte` `^7.0.0`. Check the selected Kit, Vite plugin, and adapter peers before locking upgrades. Kit's Node engine floor (22.17) is for Node, not a Bun version requirement.
-- Keep the example on TypeScript 6: Kit 3.4.1 and `svelte-check` 4.7.9 do not list TypeScript 7 in their peer ranges. Check both packages' TypeScript peer ranges before moving to a new major.
+- Keep the example on TypeScript 6: Kit 3.5 accepts TypeScript 6 or 7.1+, but `svelte-check` 4.7.9 still requires TypeScript 6 or earlier for its regular checker. Its opt-in TypeScript 7 mode still needs TypeScript 6 installed. Check both peer ranges before moving to a new major.
 - If the scaffold or existing app resolves Kit 2, upgrade to the latest 2.x, address deprecations, then run `bunx --bun sv migrate sveltekit-3` and apply the migration guide. Update and lock the toolchain together. Do not combine Kit 2 configuration and environment recipes with Kit 3.
 
 Sources: [Svelte CLI scaffold](https://svelte.dev/docs/cli/sv-create), [Bun executable shebangs](https://bun.com/docs/pm/bunx#shebangs), [Bun install](https://bun.com/docs/pm/cli/install), [Kit 3 migration](https://svelte.dev/docs/kit/migrating-to-sveltekit-3), [Kit 3.0 package manifest](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.0.0/packages/kit/package.json).
@@ -27,7 +27,7 @@ Sources: [Kit 3 migration](https://svelte.dev/docs/kit/migrating-to-sveltekit-3)
 - For a required runtime-only value, use `building` from `$app/env` in its schema to allow only absence at build time. Validate any supplied value and require it at startup. Do not use dummy credentials. Defer dependent service initialization until runtime and exclude routes that need a live private dependency from prerendering.
 - Build once without the runtime-only values. Boot the same staged artifact with each required value missing, malformed, and then valid. The first two cases must fail startup before serving traffic and name the setting without echoing its value; the valid case must reach the configured dependency. Use a non-production marker to check that the value is absent from rendered HTML, client assets, public env, and logs.
 
-Sources: [Kit 3.4.1 environment variables](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.4.1/documentation/docs/20-core-concepts/70-environment-variables.md), [Bun environment loading](https://bun.com/docs/runtime/environment-variables).
+Sources: [Kit 3.5.0 environment variables](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.5.0/documentation/docs/20-core-concepts/70-environment-variables.md), [Bun environment loading](https://bun.com/docs/runtime/environment-variables).
 
 ## Build and deploy one server
 
@@ -37,7 +37,7 @@ Sources: [Kit 3.4.1 environment variables](https://github.com/sveltejs/kit/blob/
 - For one public origin per environment, set `ORIGIN` at runtime (for direct HTTP, use `http://` with the actual host and port). In adapter-bun 1.0.3, build-time `paths.origin` overrides `ORIGIN`. With neither set, the adapter uses `Host` and assumes `https` by default. Behind a trusted proxy, use `PROTOCOL_HEADER` and `HOST_HEADER` to supply the public scheme and host; use `PORT_HEADER` only if the forwarded host lacks a port.
 - Enable forwarded headers only if the backend is reachable solely through trusted proxies that sanitize those headers. For a forwarded client IP, configure `ADDRESS_HEADER` and set `XFF_DEPTH` to the trusted proxy count when using `X-Forwarded-For`. Through the real ingress, expect SSR, a referenced asset, an authenticated same-origin form POST, and a private dependency call to succeed; expect an untrusted cross-origin form POST to be rejected. Fix the public scheme or host if GET works but a valid form POST fails origin validation; do not weaken CSRF checks.
 
-Sources: [Kit 3.4.1 Bun adapter guide](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.4.1/documentation/docs/25-build-and-deploy/45-adapter-bun.md), [adapter-bun 1.0.3 origin handling](https://github.com/sveltejs/kit/blob/%40sveltejs/adapter-bun%401.0.3/packages/adapter-bun/src/handler.js).
+Sources: [Kit 3.5.0 Bun adapter guide](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.5.0/documentation/docs/25-build-and-deploy/45-adapter-bun.md), [adapter-bun 1.0.3 origin handling](https://github.com/sveltejs/kit/blob/%40sveltejs/adapter-bun%401.0.3/packages/adapter-bun/src/handler.js).
 
 ## Release, readiness, and drain
 
@@ -55,7 +55,7 @@ Sources: [adapter-bun 1.0.3 shutdown implementation](https://github.com/sveltejs
 - Add tracing only when needed. Kit 3's `tracing.server: true` emits Kit spans; adapter-bun 1.0.3 supports `src/instrumentation.server.ts` for early setup, though modules imported by `src/env.ts` may already have loaded. The Kit docs' Node quickstart is not portable: Bun lacks `module.registerHooks()` and treats `module.register()` as a no-op. Do not copy the loader or assume another adapter supports the same hook, SDK, or exporter.
 - If tracing is needed, select a verified SDK and exporter for the runtime, beginning with Kit spans rather than import patching. In the final artifact, verify one request produces the expected parent/child spans in the collector without sensitive attributes. With the collector unavailable, verify startup, requests, and shutdown still meet their budgets. If this cannot be demonstrated, keep logs and metrics without tracing.
 
-Sources: [Kit 3.4.1 observability](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.4.1/documentation/docs/30-advanced/68-observability.md), [adapter-bun 1.0.3 instrumentation entry](https://github.com/sveltejs/kit/blob/%40sveltejs/adapter-bun%401.0.3/packages/adapter-bun/index.js), [Bun Node API compatibility](https://bun.com/docs/runtime/nodejs-compat#node-module).
+Sources: [Kit 3.5.0 observability](https://github.com/sveltejs/kit/blob/%40sveltejs/kit%403.5.0/documentation/docs/30-advanced/68-observability.md), [adapter-bun 1.0.3 instrumentation entry](https://github.com/sveltejs/kit/blob/%40sveltejs/adapter-bun%401.0.3/packages/adapter-bun/index.js), [Bun Node API compatibility](https://bun.com/docs/runtime/nodejs-compat#node-module).
 
 ## Long-lived browser tabs
 
